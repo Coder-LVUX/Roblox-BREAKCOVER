@@ -2,8 +2,8 @@
 -- HUD-01: Góc dưới trái hiện HP dạng số và thanh máu
 
 local HealthBar = {}
+local PlayerConfig = require(game:GetService("ReplicatedStorage").Shared.Config.PlayerConfig)
 
-local container: Frame? = nil
 local fillBar: Frame? = nil
 local hpLabel: TextLabel? = nil
 
@@ -31,7 +31,7 @@ function HealthBar.Init(parent: ScreenGui)
 	label.TextSize = 16
 	label.TextColor3 = Color3.fromRGB(245, 245, 245)
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Text = "500 / 500 HP"
+	label.Text = string.format("%d / %d HP", PlayerConfig.MaximumHealth, PlayerConfig.MaximumHealth)
 	label.Parent = frame
 
 	local bgBar = Instance.new("Frame")
@@ -57,7 +57,6 @@ function HealthBar.Init(parent: ScreenGui)
 	fillCorner.CornerRadius = UDim.new(0, 4)
 	fillCorner.Parent = fill
 
-	container = frame
 	fillBar = fill
 	hpLabel = label
 end

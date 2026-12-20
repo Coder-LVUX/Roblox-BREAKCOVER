@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 local CoverDestruction = {}
 
 return CoverDestruction

@@ -2,6 +2,7 @@
 -- HUD-01: Hai ô lượt trượt và số giây còn lại đến lần hồi gần nhất (ẩn đồng hồ khi đầy lượt)
 
 local SlideIndicator = {}
+local SlideConfig = require(game:GetService("ReplicatedStorage").Shared.Config.SlideConfig)
 
 local slots: { Frame } = {}
 local timerLabel: TextLabel? = nil
@@ -21,7 +22,7 @@ function SlideIndicator.Init(parent: ScreenGui)
 	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = frame
 
-	for i = 1, 2 do
+	for i = 1, SlideConfig.MaximumCharges do
 		local slot = Instance.new("Frame")
 		slot.Name = "Slot" .. tostring(i)
 		slot.Size = UDim2.fromOffset(28, 28)

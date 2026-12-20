@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 local CameraShake = {}
 
 return CameraShake

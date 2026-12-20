@@ -1,0 +1,213 @@
+Đánh giá hiện trạng
+Dự án đang ở giai đoạn khung kiến trúc + bản nháp HUD, chưa phải gameplay prototype hoàn chỉnh.
+- Cấu trúc server/client/shared đã được chia hợp lý.
+- Có --!strict, Rojo, StyLua và Selene config.
+- 6 module HUD đã có phần dựng giao diện và hàm cập nhật.
+- Hầu hết module gameplay/server hiện chỉ là module rỗng 4 dòng.
+- Server bootstrap mới chỉ in thông báo.
+- Client HUD chưa nhận trạng thái thật từ server.
+- Chưa có hệ thống RemoteEvent, vòng đời trận, súng, sát thương, vật chắn, trượt hoặc bản đồ hoạt động.
+- Chưa có kiểm thử tự động.
+- docs/SRS.md cùng các tài liệu kỹ thuật được README nhắc đến nhưng chưa tồn tại.
+- README đang lỗi encoding tiếng Việt và trỏ sai đường dẫn doc/ thay vì docs/.
+- Git working tree hiện sạch.
+Vì vậy, phần đã hoàn thành thực tế ước khoảng 5–10% P0. Điểm tốt là cấu trúc thư mục đã tương đối sát với SRS, không cần thiết kế lại từ đầu.
+Phạm vi nên làm trước
+Bản đầu tiên chỉ nên làm P0:
+- PC, chuột và bàn phím.
+- Hai người chơi, một server, một bản đồ.
+- AR và súng lục.
+- Núp, ló người, phá chắn.
+- Trượt tự do.
+- Đạn, thay băng và hồi đạn.
+- Trận tối đa 5 hiệp, thắng 3.
+- Vùng chiếm điểm từ giây 60.
+- HUD cần thiết.
+- Server quyết định toàn bộ kết quả.
+Chưa nên làm hồi máu, shotgun, sniper, SMG, LMG, tiếp tế, nghiêng người, trượt chọn đích, phá chắn từng phần, mobile, xếp hạng hay lưu dữ liệu.
+Lộ trình đề xuất
+Giai đoạn 0 — Chuẩn hóa dự án và đặc tả
+Thời gian: 1–2 ngày.
+
+Công việc:
+- Sửa README và encoding.
+- Chuyển nội dung SRS quan trọng thành docs/SRS.md.
+- Tạo:
+  - Architecture.md
+  - NetworkContract.md
+  - MapSpecification.md
+  - CodingStandards.md
+  - TASKS.md
+- Điền toàn bộ config P0 vào các module shared/Config.
+- Hoàn thiện các kiểu dữ liệu trong shared/Types.
+- Quy định rõ lifecycle cho service: Init(), Start(), Destroy() hoặc tương đương.
+- Chốt hợp đồng RemoteEvent trước khi viết gameplay.
+Đầu ra: code và test đều dùng chung một nguồn cấu hình, không rải các số như 500 HP, 90 giây hoặc 6 giây khắp dự án.
+Giai đoạn 1 — Nền tảng server và networking
+Thời gian: 2–3 ngày.
+
+Công việc:
+- Tạo RemoteEvents/RemoteFunctions tập trung.
+- Định nghĩa request envelope:
+  - roundId
+  - sequenceNumber
+  - loại hành động
+  - payload tối thiểu
+- RequestValidator loại request trùng, cũ hoặc sai trạng thái.
+- RemoteHandler chỉ chuyển yêu cầu đã xác thực đến service.
+- PlayerStateService giữ trạng thái chuẩn trên server.
+- Server bootstrap khởi tạo service theo đúng thứ tự.
+- Có cơ chế hủy timer/connection khi kết thúc hiệp.
+Đây là nền móng cho NET-01 đến NET-03 và NFR-03. Không nên bắt đầu súng trước khi phần này ổn định.
+Giai đoạn 2 — Vòng đời trận đấu
+Thời gian: 3–4 ngày.
+
+Công việc:
+- Chờ đúng hai người.
+- Đếm ngược 3 giây và khóa thao tác.
+- Khởi tạo/reset hiệp.
+- Đổi đầu sân.
+- Đồng hồ server 90 giây.
+- Xử lý chết, hòa, hết giờ và người chơi rời trận.
+- Mở vùng chiếm ở giây 60.
+- Theo dõi 8 giây chiếm liên tục.
+- Chốt kết quả theo thứ tự:
+  1. Sát thương
+  2. Chiếm điểm
+  3. So HP
+- Khóa sát thương sau khi chốt hiệp.
+- Hiện kết quả 5 giây rồi chuyển hiệp.
+Đầu ra: có thể chạy một trận giả lập đầy đủ dù chưa có súng thật.
+
+Ca kiểm thử mục tiêu: T01, T12, T13, T14.
+Giai đoạn 3 — Combat, súng và đạn
+Thời gian: 4–6 ngày.
+
+Công việc server:
+- AR và súng lục.
+- Chọn súng, tốc độ bắn và kiểm tra băng đạn.
+- Raycast từ nòng súng do server xác minh.
+- Chỉ vật thể đầu tiên nhận tác động.
+- Phân biệt đầu/thân.
+- HP 0–500.
+- Thay băng có thể bị hủy khi đổi súng.
+- Hồi dự trữ AR đúng mốc 15, 25, 35 giây sau phát cuối.
+- Súng lục dự trữ vô hạn.
+- Không tin hit target hoặc damage do client gửi lên.
+Công việc client:
+- Input bắn, ngắm, thay băng và đổi súng.
+- Hiệu ứng đạn/hit marker chỉ phục vụ hiển thị.
+- Đồng bộ AmmoPanel và HealthBar từ trạng thái server.
+Ca kiểm thử mục tiêu: T04, T08–T11, T15, T18.
+Giai đoạn 4 — Vật chắn và cơ chế núp
+Thời gian: 5–7 ngày.
+
+Đây là phần khó nhất của prototype và nên làm sau combat.
+
+Công việc:
+- Chuẩn hóa model chắn bằng Attributes/CollectionService tags.
+- Registry chứa loại chắn, HP và các điểm núp.
+- Phát hiện điểm núp trong phạm vi 2 stud.
+- Chọn điểm gần nhất hợp lệ.
+- Trạng thái đứng, núp kín, đang ló, đang hạ xuống.
+- Chỉ cho bắn sau 0,25 giây ló người.
+- Raycast quyết định trúng chắn hay cơ thể.
+- Viên phá chắn không xuyên qua người.
+- Xóa collision và điểm núp khi chắn vỡ.
+- Hủy tư thế núp gắn với chắn đã vỡ.
+- Chặn tự núp lại cho đến khi rời phạm vi rồi tiếp cận lại.
+- Đồng bộ các ngưỡng 75%, 50%, 25% cho hiệu ứng.
+Ca kiểm thử mục tiêu: T02–T05 và T18.
+
+Nên tạo trước một “test arena” rất nhỏ chỉ có hai người và một vật chắn. Không cần chờ bản đồ nhà kho hoàn chỉnh mới kiểm tra cơ chế này.
+Giai đoạn 5 — Trượt và xác thực chuyển động
+Thời gian: 3–5 ngày.
+
+Công việc:
+- Đọc tám hướng WASD và chuẩn hóa hướng chéo.
+- Server kiểm tra lượt, cooldown, trạng thái sống, reload và phase.
+- Quãng đường tối đa 15 stud trong 0,65 giây.
+- Raycast hoặc shapecast để dừng trước vật cản.
+- Không bắn/thay băng/đổi hướng giữa cú trượt.
+- Hitbox thấp hơn khi trượt.
+- Giảm sát thương 30%, làm tròn đúng quy tắc.
+- Hồi lần lượt từng lượt ở giây 6 và 12.
+- Không reset timer khi dùng lượt thứ hai.
+- Tự núp nếu điểm dừng hợp lệ.
+Ca kiểm thử mục tiêu: T06–T08.
+Giai đoạn 6 — Bản đồ và tích hợp HUD
+Thời gian: 4–6 ngày, có thể cho người dựng map làm song song từ giai đoạn 3.
+
+Công việc bản đồ:
+- Nhà kho đối xứng.
+- Không có đường bắn trực tiếp giữa hai spawn.
+- Mỗi bên có tối thiểu hai đường độc lập đến giữa sân.
+- Khoảng chuyển giữa các tuyến khoảng 12–15 stud.
+- Không dùng chắn bất tử trong vùng giao tranh.
+- Gắn tag/attribute cho spawn, cover, cover point và capture zone.
+Công việc HUD:
+- Kết nối HealthBar, AmmoPanel, CoverHealth, MatchTimer và SlideIndicator với trạng thái thật.
+- Thêm tiến độ reload.
+- Hiển thị dự trữ vô hạn.
+- Cảnh báo chắn sắp vỡ.
+- Phân biệt hit marker người và chắn.
+- Loading/countdown/result screen.
+- HUD chỉ hiển thị; không được giữ trạng thái có thẩm quyền.
+Ca kiểm thử mục tiêu: T16 và T17.
+Giai đoạn 7 — Kiểm thử, tối ưu và playtest
+Thời gian: 4–7 ngày.
+
+Công việc:
+- Chạy T01–T18 độc lập.
+- Chạy hai client trong Roblox Studio.
+- Thử với độ trễ mô phỏng 100 ms.
+- Chạy liên tiếp 20 hiệp để tìm timer hoặc connection còn sót.
+- Đo thời gian từ server xác nhận chắn vỡ đến hai client hiển thị.
+- Đo frame time qua 10 hiệp.
+- Ghi log lý do kết thúc từng hiệp.
+- Chạy playtest 20 hiệp và thu ba chỉ số SRS yêu cầu.
+- Mỗi vòng cân bằng chỉ thay một thông số.
+Điều kiện hoàn thành P0: T01–T18 và NFR-01–03 đều đạt.
+Phân công nếu có nhóm
+Với nhóm 3 người:
+- Gameplay/server: networking, match, combat, cover, slide và chống gian lận.
+- Client/UI: input, camera, animation, HUD, âm thanh và hiệu ứng.
+- Map/QA: bản đồ, tag/attribute, test cases, playtest và số liệu.
+Nếu chỉ có một người, nên đi đúng thứ tự giai đoạn trên. Không nên làm đồng thời nhiều feature vì cover, combat và match phụ thuộc mạnh vào cùng một trạng thái server.
+
+Ước lượng một người làm P0: khoảng 26–40 ngày công, chưa tính thời gian tạo asset/animation chất lượng cao.
+Phần mềm bắt buộc
+1. Roblox Studio
+   Bắt buộc để dựng map, animation, model, chạy nhiều client và đo mạng/hiệu năng.
+2. Rokit
+   Máy hiện đã có Rokit 1.2.0.
+3. Rojo
+   Repo đã khóa rojo 7.8.0 trong rokit.toml, nhưng lệnh Rojo hiện báo lỗi đường dẫn. Cần chạy:
+rokit install
+rojo --version
+Sau đó dùng:
+rojo serve default.project.json
+và kết nối bằng plugin Rojo trong Roblox Studio.
+4. Trình soạn thảo
+   VS Code hoặc một editor hỗ trợ Luau. Nên cài extension Luau LSP và Rojo.
+Công cụ rất nên bổ sung
+- StyLua: tự động định dạng theo stylua.toml.
+- Selene: lint Luau theo selene.toml.
+- TestEZ: unit test cho config, ammo timer, slide recharge, request sequence và kết quả hiệp.
+- Git: quản lý phiên bản và đánh dấu từng bản playtest.
+Nên đưa StyLua và Selene vào rokit.toml để cả nhóm dùng cùng phiên bản. Sau đó CI nên chạy tối thiểu:
+stylua --check src
+selene src
+rojo build default.project.json --output BREAKCOVER.rbxlx
+Có cần thư viện ngoài không?
+Đối với P0, không cần framework gameplay lớn. Roblox API đã đủ cho raycast, networking, input, UI, tags và profiling.
+
+Khuyến nghị:
+- Dùng CollectionService cho cover/spawn/capture tags.
+- Dùng Workspace:Raycast() hoặc shapecast cho đạn và trượt.
+- Dùng RemoteEvent với contract typed rõ ràng.
+- Dùng TestEZ làm dependency ngoài đầu tiên.
+- Chỉ thêm Wally khi thực sự bắt đầu quản lý package như TestEZ, Promise hoặc Signal.
+Không nên thêm Knit/Aero/Flamework ở thời điểm này. Kiến trúc service hiện có đủ đơn giản, thêm framework sẽ tạo thêm công việc chuyển đổi mà chưa đem lại lợi ích rõ ràng cho prototype 1v1.
+
+Ưu tiên triển khai ngay nên là: Giai đoạn 0 → Networking → Match lifecycle → Combat test arena → Cover. Đây là đường ngắn nhất để sớm có một vòng chơi chứng minh được ý tưởng cốt lõi.

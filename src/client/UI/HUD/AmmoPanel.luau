@@ -2,12 +2,15 @@
 -- HUD-02: Góc dưới phải hiện súng đang cầm, băng/dự trữ, tiến độ thay và gợi ý nạp/đổi súng
 
 local AmmoPanel = {}
+local WeaponConfig = require(game:GetService("ReplicatedStorage").Shared.Config.WeaponConfig)
 
 local weaponLabel: TextLabel? = nil
 local ammoLabel: TextLabel? = nil
 local hintLabel: TextLabel? = nil
 local reloadFill: Frame? = nil
 local reloadBg: Frame? = nil
+local transientHint: string? = nil
+local hintToken = 0
 
 function AmmoPanel.Init(parent: ScreenGui)
 	local frame = Instance.new("Frame")
@@ -33,7 +36,7 @@ function AmmoPanel.Init(parent: ScreenGui)
 	wLabel.TextSize = 14
 	wLabel.TextColor3 = Color3.fromRGB(180, 188, 200)
 	wLabel.TextXAlignment = Enum.TextXAlignment.Right
-	wLabel.Text = "AR"
+	wLabel.Text = WeaponConfig.DefaultWeapon
 	wLabel.Parent = frame
 
 	local aLabel = Instance.new("TextLabel")
@@ -45,7 +48,8 @@ function AmmoPanel.Init(parent: ScreenGui)
 	aLabel.TextSize = 24
 	aLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	aLabel.TextXAlignment = Enum.TextXAlignment.Right
-	aLabel.Text = "30 / 90"
+	local defaultWeapon = WeaponConfig.Weapons[WeaponConfig.DefaultWeapon]
+	aLabel.Text = string.format("%d / %d", defaultWeapon.MagazineCapacity, defaultWeapon.MaximumReserve or 0)
 	aLabel.Parent = frame
 
 	local hLabel = Instance.new("TextLabel")
@@ -104,13 +108,27 @@ function AmmoPanel.Update(weaponName: string, mag: number, reserve: number, relo
 	end
 
 	if hintLabel then
-		if mag <= 0 and (not reloadProgress) then
+		if transientHint then
+			hintLabel.Visible = true
+			hintLabel.Text = transientHint
+		elseif mag <= 0 and not reloadProgress then
 			hintLabel.Visible = true
 			hintLabel.Text = if reserve > 0 then "[R] Thay đạn" else "[2] Đổi súng"
 		else
 			hintLabel.Visible = false
 		end
 	end
+end
+
+function AmmoPanel.ShowTransientHint(text: string, duration: number?)
+	transientHint = text
+	hintToken += 1
+	local token = hintToken
+	task.delay(duration or 1.2, function()
+		if hintToken == token then
+			transientHint = nil
+		end
+	end)
 end
 
 return AmmoPanel

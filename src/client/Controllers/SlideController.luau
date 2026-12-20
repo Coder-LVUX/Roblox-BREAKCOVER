@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 local SlideController = {}
 
 return SlideController

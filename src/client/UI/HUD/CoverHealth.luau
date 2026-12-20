@@ -2,6 +2,7 @@
 -- HUD-03: Hiện độ bền chắn đang dùng khi núp; <= 25% hiện cảnh báo "Sắp vỡ"
 
 local CoverHealth = {}
+local CoverConfig = require(game:GetService("ReplicatedStorage").Shared.Config.CoverConfig)
 
 local container: Frame? = nil
 local fillBar: Frame? = nil
@@ -11,7 +12,7 @@ function CoverHealth.Init(parent: ScreenGui)
 	local frame = Instance.new("Frame")
 	frame.Name = "CoverHealth"
 	frame.AnchorPoint = Vector2.new(0.5, 1)
-	frame.Position = UDim2.new(0.5, 0, 0.78, 0)
+	frame.Position = UDim2.fromScale(0.5, 0.78)
 	frame.Size = UDim2.fromOffset(220, 34)
 	frame.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
 	frame.BackgroundTransparency = 0.25
@@ -68,7 +69,7 @@ function CoverHealth.Update(inCover: boolean, hp: number, maxHp: number)
 	local pct = math.floor(ratio * 100 + 0.5)
 	fillBar.Size = UDim2.fromScale(ratio, 1)
 
-	if ratio <= 0.25 then
+	if ratio <= CoverConfig.DamageThresholds[3] then
 		fillBar.BackgroundColor3 = Color3.fromRGB(235, 77, 75)
 		statusLabel.TextColor3 = Color3.fromRGB(255, 118, 117)
 		statusLabel.Text = string.format("⚠ Sắp vỡ (%d%%)", pct)

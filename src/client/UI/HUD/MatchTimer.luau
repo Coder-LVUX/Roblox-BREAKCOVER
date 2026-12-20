@@ -2,6 +2,7 @@
 -- HUD-04: Giữa mép trên hiện tỷ số, thời gian còn lại và trạng thái vùng chiếm từ giây 60
 
 local MatchTimer = {}
+local MatchConfig = require(game:GetService("ReplicatedStorage").Shared.Config.MatchConfig)
 
 local scoreLabel: TextLabel? = nil
 local timerLabel: TextLabel? = nil
@@ -43,7 +44,9 @@ function MatchTimer.Init(parent: ScreenGui)
 	tLabel.Font = Enum.Font.GothamBlack
 	tLabel.TextSize = 20
 	tLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-	tLabel.Text = "01:30"
+	local minutes = math.floor(MatchConfig.RoundDuration / 60)
+	local seconds = MatchConfig.RoundDuration % 60
+	tLabel.Text = string.format("%02d:%02d", minutes, seconds)
 	tLabel.Parent = frame
 
 	local cFrame = Instance.new("Frame")
@@ -92,7 +95,14 @@ function MatchTimer.Init(parent: ScreenGui)
 	captureFill = cFill
 end
 
-function MatchTimer.Update(scoreA: number, scoreB: number, remainingSeconds: number, captureOpen: boolean, captureOwner: string?, captureProgress: number)
+function MatchTimer.Update(
+	scoreA: number,
+	scoreB: number,
+	remainingSeconds: number,
+	captureOpen: boolean,
+	captureOwner: string?,
+	captureProgress: number
+)
 	if scoreLabel then
 		scoreLabel.Text = string.format("A: %d   •   B: %d", scoreA, scoreB)
 	end
@@ -107,10 +117,11 @@ function MatchTimer.Update(scoreA: number, scoreB: number, remainingSeconds: num
 	if captureFrame and captureLabel and captureFill then
 		captureFrame.Visible = captureOpen
 		if captureOpen then
-			local ratio = math.clamp(captureProgress / 8, 0, 1)
+			local requiredDuration = MatchConfig.Capture.RequiredHoldDuration
+			local ratio = math.clamp(captureProgress / requiredDuration, 0, 1)
 			captureFill.Size = UDim2.fromScale(ratio, 1)
 			captureLabel.Text = if captureOwner
-				then string.format("Đang giữ: %s (%.1fs / 8s)", captureOwner, captureProgress)
+				then string.format("Đang giữ: %s (%.1fs / %gs)", captureOwner, captureProgress, requiredDuration)
 				else "Vùng chiếm: Trống"
 		end
 	end

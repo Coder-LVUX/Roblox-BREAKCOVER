@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 local CharacterAnimator = {}
 
 return CharacterAnimator

@@ -1,4 +1,6 @@
-﻿--!strict
-local PlayerConfig = {}
+--!strict
+local PlayerConfig = {
+	MaximumHealth = 500,
+}
 
-return PlayerConfig
+return table.freeze(PlayerConfig)
